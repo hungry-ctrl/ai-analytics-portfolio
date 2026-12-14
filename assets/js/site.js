@@ -31,6 +31,44 @@
     Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   }
 
+  // ---------- Old links ----------
+  // Sections that moved from the home page to the technical documentation page.
+  // Links to them from earlier versions (e.g. #architecture) still land on the right section.
+  if (document.body.getAttribute("data-page") === "home") {
+    var moved = { summary: 1, stack: 1, architecture: 1, outputs: 1, status: 1, reviews: 1 };
+    var h = (location.hash || "").slice(1);
+    if (moved[h]) { location.replace("technical.html#" + h); return; }
+  }
+
+  // ---------- Video walkthrough ----------
+  // The section stays hidden until data-video-src names a video. An empty value shows nothing.
+  var vs = document.getElementById("walkthrough");
+  var vsrc = vs ? (vs.getAttribute("data-video-src") || "").trim() : "";
+  if (vs && vsrc) {
+    var slot = document.getElementById("video-slot");
+    var title = vs.getAttribute("data-video-title") || "Video walkthrough";
+    var media;
+    if (/\.(mp4|webm)(\?|#|$)/i.test(vsrc)) {
+      media = document.createElement("video");
+      media.controls = true;
+      media.preload = "metadata";
+      media.src = vsrc;
+    } else if (/^https:\/\/(www\.youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com)\//i.test(vsrc)) {
+      media = document.createElement("iframe");
+      media.src = vsrc;
+      media.allow = "encrypted-media; picture-in-picture; fullscreen";
+      media.allowFullscreen = true;
+      media.loading = "lazy";
+      media.referrerPolicy = "strict-origin-when-cross-origin";
+    }
+    if (media && slot) {
+      media.title = title;
+      slot.appendChild(media);
+      vs.hidden = false;
+      document.querySelectorAll("[data-video-link]").forEach(function (a) { a.hidden = false; });
+    }
+  }
+
   // ---------- Data (from the project's records) ----------
   // Root attributes of every recorded full-gate junit file (49 runs). "cases" is the
   // number of test cases the run executed; the two runs that stopped at their first
@@ -252,6 +290,27 @@
   }
   fillTables();
   drawAll();
+
+  // A link to a section (e.g. technical.html#architecture) lands on that section even though
+  // the charts and tables above it are drawn after the page loads and change its height.
+  function jumpToHash() {
+    var id = (location.hash || "").slice(1);
+    var t = id && document.getElementById(decodeURIComponent(id));
+    if (!t) return;
+    var root = document.documentElement, prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    t.scrollIntoView();
+    root.style.scrollBehavior = prev;
+  }
+  if (location.hash.length > 1) {
+    jumpToHash();
+    var jumpedY = window.scrollY;
+    window.addEventListener("load", function () {
+      // Correct the position once more, but only if the reader hasn't scrolled since.
+      if (window.scrollY === jumpedY) jumpToHash();
+    });
+  }
+
   var lastW = window.innerWidth, timer = null;
   window.addEventListener("resize", function () {
     if (window.innerWidth === lastW) return;
