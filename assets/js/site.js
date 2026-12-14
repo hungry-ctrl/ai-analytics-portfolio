@@ -19,7 +19,7 @@
   }
   if ("IntersectionObserver" in window && links) {
     var map = {};
-    links.querySelectorAll("a").forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    links.querySelectorAll('a[href^="#"]').forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting && map[en.target.id]) {
@@ -38,6 +38,8 @@
     var moved = { summary: 1, stack: 1, architecture: 1, outputs: 1, status: 1, reviews: 1 };
     var h = (location.hash || "").slice(1);
     if (moved[h]) { location.replace("technical.html#" + h); return; }
+    // Renamed on the home page itself.
+    if (h === "overview") history.replaceState(null, "", "#experience");
   }
 
   // ---------- Video walkthrough ----------
